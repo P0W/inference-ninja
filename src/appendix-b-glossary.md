@@ -1,0 +1,49 @@
+# Appendix B: Glossary
+
+- **Admission control**: deciding whether a new request may start, based on resources such as free KV blocks.
+- **All-reduce**: a collective operation that combines values from all GPUs and gives every GPU the result.
+- **Arithmetic intensity**: FLOPs performed per byte moved.
+- **AWQ**: activation-aware weight quantization, a 4-bit weight quantization method.
+- **Chunked prefill**: splitting long prompt processing into pieces interleaved with decode steps.
+- **Continuous batching**: re-forming the batch every decode step, admitting new requests as others finish.
+- **Decode**: generating output tokens one step at a time using the KV cache.
+- **Disaggregation**: running prefill and decode on separate hardware pools.
+- **Execution provider**: a runtime plug-in that runs model operations on specific hardware.
+- **FlashAttention**: an IO-aware exact attention algorithm that tiles computation in on-chip memory.
+- **Goodput**: completed requests per second that met their latency objectives.
+- **GPTQ**: a post-training weight quantization method using approximate second-order information.
+- **GQA / MQA**: attention variants where groups of query heads (or all heads) share key/value heads.
+- **HBM**: high-bandwidth memory, the GPU's main device memory.
+- **KV cache**: stored keys and values of previous tokens, reused during decode.
+- **MFU**: model FLOPs utilization, achieved useful FLOPs divided by peak.
+- **MLA**: multi-head latent attention; caches one small compressed latent per token per layer instead of full keys and values, so the usual KV formula overestimates its cache.
+- **PagedAttention**: KV cache management in fixed-size blocks with per-sequence block tables.
+- **Pipeline parallelism**: splitting layers into stages on different GPUs.
+- **Prefill**: processing all prompt tokens in parallel to produce the first token and the KV cache.
+- **Prefix caching**: reusing the KV cache of identical prompt prefixes across requests.
+- **Roofline model**: a performance model bounding speed by compute and memory bandwidth.
+- **Speculative decoding**: proposing tokens cheaply and verifying them with the target model in parallel.
+- **Tensor parallelism**: splitting each layer's weights across GPUs with collective communication.
+- **TPOT**: time per output token, the average gap between tokens after the first one.
+- **TTFT**: time to first token.
+- **SLO**: service-level objective, the target you promised (for example, p99 TTFT under 1 second).
+- **ITL**: inter-token latency, the gap between consecutive streamed tokens; its p99 and maximum reveal stalls that means hide.
+- **BPE (byte-pair encoding)**: a tokenizer algorithm that repeatedly merges the most frequent adjacent pieces into new tokens.
+- **Chat template**: the model-specific recipe that turns a list of messages into one token sequence with role markers and special tokens.
+- **Constrained decoding**: masking invalid tokens at each step so output must follow a schema or grammar.
+- **Context window**: the maximum number of tokens (input plus output) a model can handle at once.
+- **Embedding**: a vector of numbers representing meaning; similar texts get nearby vectors.
+- **GGUF**: a single-file model format (weights, tokenizer, metadata), usually quantized, used by llama.cpp.
+- **Hallucination**: fluent output that is not supported by facts or by the provided context.
+- **Logits**: the model's raw scores for every vocabulary token before softmax turns them into probabilities.
+- **Logprobs**: log probabilities of generated tokens, useful as a rough confidence signal.
+- **LoRA**: low-rank adaptation; fine-tuning with two small matrices per layer instead of changing the large weight.
+- **MoE (mixture of experts)**: layers with many expert networks and a router that sends each token to only a few.
+- **RAG (retrieval-augmented generation)**: retrieving relevant documents and putting them in the prompt before generating.
+- **RoPE**: rotary position embeddings; positions encoded as rotations so attention depends on relative distance.
+- **safetensors**: a tensor-only file format that loads quickly and cannot execute code, unlike pickle.
+- **Special tokens**: reserved tokens marking structure such as start, end, roles, and tool calls.
+- **Temperature**: a divisor applied to logits before softmax; lower is more deterministic, higher is more random.
+- **Tokenizer**: the component that converts text to token IDs and back.
+- **Top-k / top-p**: sampling filters that keep only the k most likely tokens, or the smallest set whose probabilities add up to p.
+

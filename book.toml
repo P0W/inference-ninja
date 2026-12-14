@@ -1,0 +1,43 @@
+[book]
+title = "The Inference Engineer's Field Guide"
+authors = ["P0W"]
+description = "Making AI fast, cheap, and slightly less dramatic: prefill, decode, KV caches, batching, quantization, speculative decoding, parallelism, on-device inference, reliability, and cost, with real math and runnable code."
+language = "en"
+multilingual = false
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+git-repository-url = "https://github.com/P0W/inference-ninja"
+edit-url-template = "https://github.com/P0W/inference-ninja/edit/main/{path}"
+site-url = "/inference-ninja/"
+no-section-label = false
+additional-css = ["theme/custom.css"]
+
+[output.html.fold]
+enable = true
+level = 1
+
+[output.html.search]
+enable = true
+limit-results = 30
+use-boolean-and = true
+boost-title = 2
+boost-hierarchy = 2
+boost-paragraph = 1
+expand = true
+heading-split-level = 3
+
+[output.html.playground]
+editable = false
+copy-js = true
+line-numbers = true
+runnable = false
+
+[output.html.print]
+enable = true
