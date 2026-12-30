@@ -35,6 +35,13 @@ Twenty-three chapters and three appendices on serving large language models in p
 mdbook serve --open
 ```
 
+To rebuild the PDF after editing chapters (Windows with Microsoft Edge; it is not built by CI):
+
+```sh
+pip install markdown-it-py pymupdf
+python tools/build_pdf.py
+```
+
 ## Contributing
 
 Errata, sharper jokes, missing edge cases, better numbers - all welcome.
