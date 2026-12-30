@@ -97,7 +97,7 @@ NovaChat's assistant uses a 1,500-token system prompt and serves 1,000 requests 
 
 - Without prefix caching: 1.5 million prefill tokens per minute spent on the identical system prompt.
 - At roughly 16 GFLOPs per token, that is 24 PFLOPs per minute of identical work, about 400 TFLOPs per second, which is a large fraction of a GPU's realistic sustained compute, burned to re-read the same instructions.
-- With prefix caching and a high hit rate: that work nearly disappears, and TTFT drops by the prefill time of 1,500 tokens for every request.
+- With prefix caching and a high hit rate: that work nearly disappears, and every hit skips the prefill of nearly all 1,500 tokens. The new tokens still read the cached ones, so measure the TTFT win instead of promising it to Dave.
 
 ## Making prefix caching actually hit
 

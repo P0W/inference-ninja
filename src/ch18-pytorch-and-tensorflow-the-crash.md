@@ -273,6 +273,8 @@ same argmax tokens: True
 
 That parity check is non-negotiable. Test with a shape you did not export with, compare numerically, and compare the decisions (argmax tokens). An export that runs but disagrees is a brand-new model you have never evaluated.
 
+One catch: this graph takes only `ids`, so it has no KV cache. It's fine for a parity check, but generating with it recomputes the whole sequence for every token. A production export also passes the past K and V in and gets the updated ones back.
+
 ## Quick int8 quantization on CPU
 
 ```python
@@ -324,7 +326,8 @@ aten::cat                                160 calls    3.4% self CPU time
 ## torch.compile: a lesson in prerequisites
 
 ```python
-cmodel = torch.compile(model)    # fuse and optimize; first call compiles, later calls are fast
+cmodel = torch.compile(model)    # fuse and optimize; nothing is compiled yet
+cmodel(ids)                      # the first call compiles; later calls are fast
 ```
 
 ```text
@@ -400,12 +403,13 @@ Converting for phones and edge devices (TFLite, now branded LiteRT):
 
 ```python
 import numpy as np
+from ai_edge_litert.interpreter import Interpreter     # pip install ai-edge-litert; tf.lite.Interpreter is deprecated
 
 converter = tf.lite.TFLiteConverter.from_saved_model("export/1")
 converter.optimizations = [tf.lite.Optimize.DEFAULT]   # dynamic-range quantization
 open("model.tflite", "wb").write(converter.convert())
 
-interpreter = tf.lite.Interpreter(model_path="model.tflite")
+interpreter = Interpreter(model_path="model.tflite")
 interpreter.allocate_tensors()
 inp = interpreter.get_input_details()[0]
 out = interpreter.get_output_details()[0]
@@ -438,5 +442,5 @@ For real predictions, feed real preprocessed inputs (and, for fully integer-quan
 - Branching on tensor shapes in Python (`if T > 1:`) in code you intend to export or compile.
 
 > **Try it**
-> Run the TinyLM on your machine. Then break it on purpose: remove `model.eval()` and watch generation change between runs; replace the tensor mask with `is_causal=T > 1` and watch the export fail. Breaking things deliberately is the fastest way to recognize them when they break accidentally.
+> Run the TinyLM on your machine. Then break it on purpose: call `model.train()` before generating and watch the output change between runs (then put `model.eval()` back); replace the tensor mask with `is_causal=T > 1` and watch the export fail. Breaking things deliberately is the fastest way to recognize them when they break accidentally.
 

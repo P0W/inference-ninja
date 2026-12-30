@@ -46,7 +46,7 @@ for i in np.argsort(scores)[::-1][:2]:
 
 Real embedding models understand that "change" and "reset" are related; word counts do not. But the search mechanics (normalize, dot product, top-k) are identical.
 
-**Why inference engineers care:** embedding models are served differently from chat models. There is no decode loop: one forward pass per text, so they are compute-bound, batch beautifully, and are measured in embeddings per second. Storage adds up, too: one million chunks × 1,024 dimensions × 4 bytes = 4.1 GB of vectors, which is why vector databases quantize embeddings as well.
+**Why inference engineers care:** embedding models are served differently from chat models. There is no decode loop: one forward pass per text, so they batch beautifully, become compute-bound once the batch is big enough, and are measured in embeddings per second. Storage adds up, too: one million chunks × 1,024 dimensions × 4 bytes = 4.1 GB of vectors, which is why vector databases quantize embeddings as well.
 
 ## RAG: retrieval-augmented generation
 
@@ -142,7 +142,7 @@ That 33.6 MB assumes four square 4096 × 4096 projections per layer. With GQA, t
 
 ![Figure 20.4  LoRA adapters](fig/f20_lora.png)
 
-**Why you care:** one GPU can hold one base model plus dozens or hundreds of adapters, so each customer or task gets "its own model" for a few tens of megabytes. Engines such as vLLM can serve many LoRA adapters on one base model and batch requests across them (check the LoRA options for your engine and version). You can also merge an adapter into W (identical outputs, no per-request overhead, but one adapter per deployment).
+**Why you care:** one GPU can hold one base model plus dozens or hundreds of adapters, so each customer or task gets "its own model" for a few tens of megabytes. Engines such as vLLM can serve many LoRA adapters on one base model and batch requests across them (check the LoRA options for your engine and version). You can also merge an adapter into W (same math up to rounding, no per-request overhead, but one adapter per deployment).
 
 ## Mixture of experts (MoE)
 
@@ -156,7 +156,7 @@ total 46.8B params in memory | active per token 13.2B | compute like a 13B model
 
 ![Figure 20.5  Mixture of experts](fig/f20_moe.png)
 
-**Why you care:** MoE breaks the usual link between size and speed, with a catch. Memory capacity always scales with **total** parameters, and FLOPs per token scale with **active** ones. Memory **bandwidth** is the sneaky part: at batch 1 you only read the 2 chosen experts, but in a batch, different tokens pick different experts. With 8 experts and top-2 routing, a batch of 8 tokens touches about 90 percent of the experts every step, so the GPU streams roughly 42B of the 46.8B parameters anyway, while each expert sees only a few tokens. MoE serving therefore wants big batches (and often expert parallelism) to pay off. Serving at scale brings expert parallelism and load-imbalance headaches (Chapter 14): when every token loves expert 3, expert 3's GPU has a bad day.
+**Why you care:** MoE breaks the usual link between size and speed, with a catch. Memory capacity always scales with **total** parameters, and FLOPs per token scale with **active** ones. Memory **bandwidth** is the sneaky part: at batch 1 you only read the 2 chosen experts, but in a batch, different tokens pick different experts. With 8 experts and top-2 routing, a batch of 8 tokens touches about 90 percent of the experts on an average step (if routing is evenly spread), so the GPU streams roughly 42B of the 46.8B parameters anyway, while each expert sees only a few tokens. MoE serving therefore wants big batches (and often expert parallelism) to pay off. Serving at scale brings expert parallelism and load-imbalance headaches (Chapter 14): when every token loves expert 3, expert 3's GPU has a bad day.
 
 ## Positional encodings and RoPE
 
@@ -196,7 +196,7 @@ Vision-language models don't see pixels directly. An **image encoder** (often a 
 
 - Images are **prefill**. A chat with three screenshots can carry thousands of tokens of prompt, with everything that means for TTFT and KV cache (Chapters 4 and 6).
 - The encoder is a **separate stage** with its own batching and its own compute profile. Some engines run it on the same GPU, some split it out; either way, measure it on its own.
-- Cache what repeats. The same product photo uploaded a thousand times should be encoded once (key a cache by image hash), and prefix caching only helps if the image tokens are byte-for-byte identical, which means identical preprocessing.
+- Cache what repeats. The same product photo uploaded a thousand times should be encoded once (key a cache by image hash plus encoder version and preprocessing settings), and prefix caching only helps if the image tokens are byte-for-byte identical, which means identical preprocessing.
 
 ## Agents: long pauses, parked caches, and nosy neighbors
 
@@ -230,7 +230,7 @@ A quick napkin: at 50 requests per second, if each request decodes 4,000 thinkin
 | ONNX | Graph + weights | ONNX Runtime | Models over 2 GB store weights as external data files |
 | SavedModel | TF graph + weights + signatures | TF Serving | Directory, versioned by folder number |
 | TFLite / LiteRT | Flatbuffer graph, often quantized | Mobile / edge interpreters | Operator support varies by delegate |
-| TensorRT engine | Compiled for one GPU type and version | TensorRT | Not portable; rebuild per GPU and version |
+| TensorRT engine | Compiled for one GPU type and version | TensorRT | Not portable by default; plan to rebuild per GPU and version |
 
 **Why you care:** half of "it works on my machine" in inference is a format, version, or conversion mismatch. Record the format, the tool versions used to produce it, and the parity test results alongside every artifact.
 

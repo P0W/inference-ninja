@@ -53,7 +53,7 @@ T=2.0: Canberra=0.517  Sydney=0.257  Melbourne=0.141  Auckland=0.070  banana=0.0
 
 ![Figure 19.2  Same logits, four temperatures](fig/f19_sampling.png)
 
-At temperature 1.0, this toy model names the wrong capital one time in four, even though it "knows" Canberra is most likely. At 2.0, banana enters the chat. For factual tasks, extraction, and code, use low temperature (0 to 0.3). Serving APIs treat temperature 0 as a special signal for greedy decoding (always pick the top token), which is why the function above refuses to divide by zero.
+At temperature 1.0, this toy model names the wrong capital one time in four, even though it "knows" Canberra is most likely. At 2.0, banana enters the chat. For factual tasks, extraction, and code, use low temperature (0 to 0.3). Most serving APIs treat temperature 0 as a special signal for greedy decoding (always pick the top token; in Transformers you say `do_sample=False` instead), which is why the function above refuses to divide by zero.
 
 ## Top-k and top-p
 
@@ -144,7 +144,7 @@ for kind, sentence in check(answer, sources):
 - cites a document that was never retrieved: You can also get a refund by fax [doc-12].
 ```
 
-Word overlap is a crude heuristic, and the output proves it in both directions. It caught the invented upgrade and the imaginary fax document. It also **passed** the last sentence, which says the exact opposite of the source, because "not" is a short word and short words don't count. Treat a checker like this as citation linting: it finds missing and bogus citations cheaply. Actual support checking needs something that understands meaning, such as an entailment classifier or a second model acting as a judge.
+Word overlap is a crude heuristic, and the output proves it in both directions. It caught the invented upgrade and the imaginary fax document. It also **passed** the last sentence, which says the exact opposite of the source, because word overlap can't see negation. It even throws away "not" for being short, but keeping it wouldn't help: six of the seven words would still match. Treat a checker like this as citation linting: it finds missing and bogus citations cheaply. Actual support checking needs something that understands meaning, such as an entailment classifier or a second model acting as a judge.
 
 ## Logprobs: the model's own confidence
 

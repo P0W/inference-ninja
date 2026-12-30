@@ -29,7 +29,7 @@ Every chapter follows the same rhythm:
 2. **The concept**, explained in plain language and then made precise.
 3. **The numbers**: worked examples with real formulas, so you can estimate before you benchmark.
 4. **A diagram** or chart, hand-sketched, because arrows are cheaper than outages and pictures stick in your brain longer than paragraphs.
-5. **Code** you can run or adapt. All of it is generic and self-contained.
+5. **Code** you can run or adapt. Some snippets run as they are; others expect the model, client, or server introduced nearby.
 6. **Common mistakes** and **Try it** exercises.
 
 Every chapter opens with a **10-second version** box. Read only those boxes and you get the whole book in about four minutes, which is roughly how long Dave's attention lasts. If you have never touched PyTorch, read Chapter 18 first; it is a crash course with a tiny GPT you can run on a laptop.

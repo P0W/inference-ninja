@@ -53,11 +53,11 @@ Gateway and auth, routing, tokenization, queueing, scheduling, prefill (which co
 
 **"Why is decode memory-bound?"**
 
-Each decode step produces one token per sequence but must read all model weights from HBM. At batch 1 that is about 2 FLOPs per 2 bytes, an arithmetic intensity near 1, while the GPU's ridge point is in the hundreds. Batching raises intensity because one weight read serves many sequences.
+Each decode step produces one token per sequence but must read all model weights from HBM (for a dense model; an MoE reads the experts it picked). At batch 1 that is about 2 FLOPs per 2 bytes, an arithmetic intensity near 1, while the GPU's ridge point is in the hundreds. Batching raises intensity because one weight read serves many sequences.
 
 **"How big is the KV cache for model M at context N?"**
 
-Write the formula: 2 × layers × KV heads × head dimension × bytes per element × tokens. Then compute it out loud. Then mention GQA, KV quantization, and paging as levers.
+First ask what kind of attention M uses; MLA and sliding windows change the answer. For ordinary full attention, write the formula: 2 × layers × KV heads × head dimension × bytes per element × tokens. Then compute it out loud. Then mention GQA, KV quantization, and paging as levers.
 
 **"Static versus continuous batching?"**
 

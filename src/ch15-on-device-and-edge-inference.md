@@ -50,12 +50,17 @@ print("session providers:", sess.get_providers())
 
 # Run ONE real inference so the profile actually contains node placements.
 import numpy as np
-inp = sess.get_inputs()[0]
-shape = [d if isinstance(d, int) else 1 for d in inp.shape]          # symbolic dims -> 1
-dtype = {"tensor(float)": np.float32, "tensor(float16)": np.float16, "tensor(int64)": np.int64}[inp.type]
-sess.run(None, {inp.name: np.zeros(shape, dtype=dtype)})
+types = {"tensor(float)": np.float32, "tensor(float16)": np.float16,
+         "tensor(int64)": np.int64, "tensor(int32)": np.int32, "tensor(bool)": np.bool_}
+feeds = {}
+for inp in sess.get_inputs():                                        # every input, not just the first
+    shape = [d if isinstance(d, int) else 1 for d in inp.shape]      # symbolic dims -> 1
+    feeds[inp.name] = np.zeros(shape, dtype=types[inp.type])         # picky models need real inputs here
+sess.run(None, feeds)
 print("profile written to:", sess.end_profiling())
 ```
+
+DirectML still works, but it is in maintenance mode. For a new Windows app, start with Windows ML, which keeps the ONNX Runtime APIs and can pick the execution provider for you. Then verify what it picked, because trust is not a profiling tool.
 
 > **Reality check**
 > `get_available_providers()` lists what this build of the runtime **supports**, not what will actually work on this machine, and `sess.get_providers()` lists the providers registered for the session, not where each node ran. To know what really happened, inspect the profiling output or verbose logs for per-node placement. NPU providers usually need provider-specific options as well (for example, which backend library to load); check the provider's documentation.
@@ -92,5 +97,5 @@ Answer these before promising a feature to the user, not halfway through their f
 - Treating the CPU fallback as a failure rather than as the safety net that keeps the feature working.
 
 > **Try it**
-> Take any small ONNX model, run it with profiling enabled on two different providers, and open the profile JSON. Find the per-node provider assignment. Count how many nodes fell back to the CPU and how much time those nodes took. That count is the first thing to check in any "why is the NPU slow?" investigation.
+> Take a small ONNX model that tolerates dummy inputs (a vision classifier is a safe first date), run it with profiling enabled on two different providers, and open the profile JSON. Find the per-node provider assignment. Count how many nodes fell back to the CPU and how much time those nodes took. That count is the first thing to check in any "why is the NPU slow?" investigation.
 

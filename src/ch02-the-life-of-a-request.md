@@ -109,7 +109,7 @@ newer    -> ['ne', 'w', 'e', 'r</w>']
 glowing  -> ['g', 'low', 'i', 'n', 'g', '</w>']
 ```
 
-Frequent words ("lowest") collapse into a single token. A word never seen in training ("glowing") still encodes, by falling back to known pieces and single characters. Many LLM tokenizers use **byte-level** BPE, which starts from the 256 possible byte values instead of characters, so any ordinary UTF-8 text, emoji included, can be represented without an "unknown" token. (Older schemes such as WordPiece do have an unknown token, and use it with the enthusiasm of a customs officer.)
+Frequent words ("lowest") collapse into a single token. A word never seen in training ("glowing") still encodes, by falling back to known pieces and single characters. (Our toy is generous: it hands back `g` even though the corpus never taught it one. A real tokenizer needs every character in its starting alphabet, or a fallback.) Many LLM tokenizers use **byte-level** BPE, which starts from the 256 possible byte values instead of characters, so any ordinary UTF-8 text, emoji included, can be represented without an "unknown" token. (Older schemes such as WordPiece do have an unknown token, and use it with the enthusiasm of a customs officer.)
 
 ### A real tokenizer, measured
 
@@ -209,11 +209,11 @@ def measure(prompt, model="meta-llama/Llama-3.1-8B-Instruct", max_tokens=256):
     end = time.perf_counter()
     if first is None:
         raise RuntimeError("no text received; check the server logs")
-    n = usage.completion_tokens if usage else None
+    n = usage.completion_tokens if usage else None   # reasoning models: includes hidden tokens, so TPOT reads too low
     tpot = (last - first) / (n - 1) * 1000 if n and n > 1 else None
     return {
         "ttft_ms": round((first - start) * 1000, 1),
-        "tpot_ms": round(tpot, 1) if tpot else None,   # mean time per token after the first
+        "tpot_ms": round(tpot, 1) if tpot is not None else None,   # mean time per token after the first
         "max_gap_ms": round(max_gap * 1000, 1),        # stalls hide in means; they show up here
         "e2e_ms": round((end - start) * 1000, 1),
         "output_tokens": n,

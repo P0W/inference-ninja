@@ -86,7 +86,7 @@ Take one 80 GB GPU serving the 8B model in BF16. (A unit footnote that will save
 
 ![Figure 6.3  Where 80 GB goes, and how many users it actually buys.](fig/f06_gpu_budget.png)
 
-Now combine with Little's Law from Chapter 3. If 200 sequences are **resident on GPUs** at once (actively prefilling or decoding, not merely queued) at 8K context, you need about 200 GiB of KV cache: at least four or five such GPUs for cache alone, before considering compute. Size for the peak, and discount for prefix sharing only if you have measured it.
+Now combine with Little's Law from Chapter 3. If 200 sequences are **resident on GPUs** at once (actively prefilling or decoding, not merely queued) at 8K context, you need about 200 GiB of KV cache: at least five such GPUs (four hold only 192 sequences, and the last eight users will write reviews), before considering compute. Size for the peak, and discount for prefix sharing only if you have measured it.
 
 > **War story**
 > A team set max_model_len to 128K "to be safe" on an engine that reserved cache space per sequence based on the maximum length. Their throughput collapsed, because the engine could admit only a handful of sequences. Most users sent 2K tokens. They were reserving a stadium for a dinner party. The fix was a sensible max length, a paged allocator, and a separate long-context pool for the rare giant request.

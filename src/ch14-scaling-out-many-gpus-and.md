@@ -50,7 +50,7 @@ Mixture-of-experts (MoE) models have many expert MLPs, and each token is routed 
 
 For each all-reduce, the logical payload is roughly the activation size: tokens × hidden size × bytes. In decode with a batch of 64 and hidden size 8,192 in BF16: 64 × 8,192 × 2 bytes = 1 MiB per all-reduce. A 70B-class model with 80 layers does 160 all-reduces per step: 160 MiB of collective payload per decode step (one new token for each of the 64 sequences), every step. Over a link with hundreds of GB/s, that is fine. Over a 25 GB/s link, it is over 6 ms of pure communication per step, before any computation. (That is gigabytes, not gigabits: "ordinary" 25 Gbps Ethernet moves about 3 GB/s, which turns the same step into more than 50 ms.) And that is the optimistic version: a ring all-reduce across n GPUs actually sends about 2(n − 1)/n times the payload per GPU (1.5x for four GPUs), plus startup latency for every collective. Topology is not a detail.
 
-![Figure 14.2  The same all-reduce traffic over three interconnects.](fig/f14_link_cost.png)
+![Figure 14.2  The same all-reduce traffic over four interconnects.](fig/f14_link_cost.png)
 
 ## Prefill/decode disaggregation
 

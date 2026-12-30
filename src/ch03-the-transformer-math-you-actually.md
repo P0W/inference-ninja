@@ -46,7 +46,7 @@ A 2,000-token prompt therefore needs about 32 TFLOPs of prefill work. On a GPU w
 
 ## Formula 3: bytes per token in decode
 
-During decode, each step produces one token per sequence, but the GPU must read every weight from memory to do it. At batch size 1, that is 16 GB of reads to produce one token.
+During decode, each step produces one token per sequence, but the GPU must read essentially every weight from memory to do it. At batch size 1, that is 16 GB of reads to produce one token.
 
 With 3.35 TB/s of memory bandwidth: 16 GB ÷ 3.35 TB/s ≈ **4.8 ms per token**, so the ceiling for ordinary one-token-per-step decode is about **209 tokens per second** for a single stream, before reading any KV cache and before any overhead. You will not hit it. The only ways past it are moving fewer bytes per output token: lower-precision weights (Chapter 11), or tricks that accept several tokens per weight read (Chapter 12).
 
@@ -72,7 +72,7 @@ Little's Law connects throughput and latency in any stable system:
 
 concurrency in the system = arrival rate × average time in the system
 
-If NovaChat receives 50 requests per second and each takes 4 seconds end to end, there are, on average, **200 requests in flight**. Careful, though: only the requests actually running on a GPU hold KV cache; the ones waiting in a queue hold nothing but a grudge. So apply Little's Law to the time a request is **resident on the GPU** (prefill plus decode). If 1 of those 4 seconds is GPU time, about 50 sequences need cache at once on average, and you size memory for the peak, not the average. Little's Law is the bridge between "requests per second" (what Dave talks about) and "concurrent sequences" (what your GPU memory cares about).
+If NovaChat receives 50 requests per second and each takes 4 seconds end to end, there are, on average, **200 requests in flight**. Careful, though: only the requests actually running on a GPU hold KV cache; the ones waiting in a queue hold nothing but a grudge. (Parked conversations and cached prefixes hold memory too; budget for those separately.) So apply Little's Law to the time a request is **resident on the GPU** (prefill plus decode). If 1 of those 4 seconds is GPU time, about 50 sequences need cache at once on average, and you size memory for the peak, not the average. Little's Law is the bridge between "requests per second" (what Dave talks about) and "concurrent sequences" (what your GPU memory cares about).
 
 ## A napkin calculator
 
@@ -87,7 +87,7 @@ def napkin(params_b=8, bytes_per_param=2, layers=32, kv_heads=8, head_dim=128,
     print(f"decode ceiling b=1 : {bw_tbps*1e12/weights:.0f} tok/s")
     for prompt in (500, 2000, 8000):
         ms = 2 * params_b * 1e9 * prompt / (peak_tflops * 1e12 * mfu) * 1e3
-        print(f"prefill {prompt:5d} tok : {ms:6.1f} ms (at 50% MFU)")
+        print(f"prefill {prompt:5d} tok : {ms:6.1f} ms (at {mfu:.0%} MFU)")
 
 napkin()
 ```

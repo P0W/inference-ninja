@@ -8,7 +8,7 @@
 
 Dave has read that one engine is "the fastest." Priya asks: fastest at what? For which model, which hardware, which prompt lengths, which concurrency, which latency objective? Dave says he will get back to her. He does not.
 
-A serving engine owns the hard parts: scheduling, KV memory management, batching, kernels, parallelism, and an API. Choosing one is a real engineering decision. Here is the landscape, as of this writing; engines evolve quickly, so verify current features in each project's documentation.
+A serving engine owns the hard parts: scheduling, KV memory management, batching, kernels, parallelism, and an API. Choosing one is a real engineering decision. Here is the landscape, as of this writing; engines evolve quickly, so verify current features in each project's documentation. (The Llama checkpoint in the commands below is gated: request access and run `hf auth login` first, or swap in an open model everywhere, client included.)
 
 ## vLLM
 
@@ -17,11 +17,10 @@ An open-source engine that introduced PagedAttention and popularized continuous 
 ```bash
 pip install vllm
 vllm serve meta-llama/Llama-3.1-8B-Instruct \
-    --max-model-len 8192 \
-    --gpu-memory-utilization 0.90
+    --max-model-len 8192
 ```
 
-Prefix caching and chunked prefill are on by default in recent vLLM versions; if yours is older, `--help` will show options to enable them. Either way, confirm prefix caching with the cache-hit metric, not with the flag. Good default when you want broad model support, an active community, and a solid baseline.
+Recent versions size the KV cache from the memory they find free, so set `--gpu-memory-utilization` only when you need a cap, for example because something else shares the GPU. Prefix caching and chunked prefill are on by default in recent vLLM versions; if yours is older, `--help` will show options to enable them. Either way, confirm prefix caching with the cache-hit metric, not with the flag. Good default when you want broad model support, an active community, and a solid baseline.
 
 ## SGLang
 
@@ -42,7 +41,7 @@ NVIDIA's library for highly optimized inference on NVIDIA GPUs, with fused kerne
 trtllm-serve meta-llama/Llama-3.1-8B-Instruct
 ```
 
-For maximum performance you can still go further, with explicit engine builds and tuning for a specific model, GPU, and configuration. Worth evaluating when you run NVIDIA hardware at scale and want to squeeze out every last token per second.
+Older tutorials will tell you to build an engine first with `trtllm-build`. That path has been removed: current versions run on a PyTorch backend, and the squeezing happens in runtime settings such as batch limits, KV memory, and quantization. Worth evaluating when you run NVIDIA hardware at scale and want to squeeze out every last token per second.
 
 ## llama.cpp
 

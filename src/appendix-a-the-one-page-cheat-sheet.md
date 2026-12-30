@@ -8,7 +8,7 @@ DECODE CEILING tok/s ~ bandwidth / weight_bytes (b=1)      (1 token per weight r
 KV PER TOKEN   2 x layers x kv_heads x head_dim x bytes    (8B GQA FP16 = 128 KiB)
 RIDGE POINT    peak_flops / bandwidth                      (H100-class: ~295 FLOP/B)
 LITTLE'S LAW   in_flight = arrival_rate x time_in_system   (50 rps x 4 s = 200)
-QUEUE KNEE     latency ~ service / (1 - utilization)       (90% busy = 10x latency)
+QUEUE KNEE     mean latency ~ service / (1 - utilization)  (simple M/M/1 queue: 90% busy = 10x)
 SPEC DECODE    E[tokens] = (1 - a^(k+1)) / (1 - a)         (a=0.8, k=4: 3.36)
 COST           $/1M = gpu_hr / (tok_s x util x 3600) x 1e6 ($2.50, 2500, 25%: $1.11)
 ```

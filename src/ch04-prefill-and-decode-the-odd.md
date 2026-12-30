@@ -4,7 +4,7 @@
 
 
 > **The 10-second version**
-> Prefill swallows the whole prompt at once and is compute-bound. Decode emits one token at a time and is memory-bound. Half of modern serving exists to stop these two roommates from fighting.
+> Prefill swallows the whole prompt at once and is usually compute-bound. Decode emits one token at a time and is usually memory-bound. Half of modern serving exists to stop these two roommates from fighting.
 
 Dave has a theory. "Users complain the first word is slow, but after that it is fine. So the first word is the hard one. Can we just make the first word easier?"
 
@@ -14,7 +14,7 @@ Annoyingly, Dave is half right. The first token and the rest are genuinely diffe
 
 ## Prefill: one big gulp
 
-When a request starts, the model must process every prompt token. Because all prompt tokens are known up front, the GPU processes them in parallel, as large matrix multiplications. This is exactly what GPUs love: high arithmetic intensity, compute-bound, efficient.
+When a request starts, the model must process every prompt token. Because all prompt tokens are known up front, the GPU processes them in parallel, as large matrix multiplications. This is exactly what GPUs love: high arithmetic intensity, compute-bound, efficient. (A tiny prompt on its own is too small a gulp to keep the math units busy.)
 
 Prefill produces two things: the first output token, and the KV cache entries for every prompt token. Its cost grows with prompt length, linearly in the MLP and super-linearly in attention for very long contexts.
 
@@ -24,11 +24,11 @@ The user-facing metric is **time to first token (TTFT)**, which is queue wait pl
 
 After the first token, the model generates one token per step. Each step processes only one new token per sequence, but it must read all the weights and that sequence's whole KV cache. Small math, big memory traffic. Memory-bound, as Chapter 3 calculated.
 
-The user-facing metric is **time per output token (TPOT)**, also called inter-token latency. For comfortable reading, roughly 20 to 50 ms per token feels smooth; much slower than about 100 ms and the stream feels like a dial-up modem with stage fright.
+The user-facing metric is **time per output token (TPOT)**: the average gap between tokens. Each individual gap is an **inter-token latency (ITL)**, and that is where the ugly stalls hide. For comfortable reading, roughly 20 to 50 ms per token feels smooth; much slower than about 100 ms and the stream feels like a dial-up modem with stage fright.
 
 ## How they fight
 
-In a shared batch, prefill and decode compete for the same GPU. Imagine 40 users happily streaming answers at 25 ms per token. Then someone pastes a 30,000-token document. Its prefill is one enormous chunk of compute. While it runs, every one of the 40 streaming users waits. Their smooth stream freezes for hundreds of milliseconds. This is called **prefill interference**. Sneakily, it barely moves a request's **mean** TPOT (one 500 ms stall spread over 500 tokens adds only about 1 ms per token), but it shows up loudly in the **gaps between tokens**: the maximum gap, or the p99 inter-token latency (ITL). Measure those.
+In a shared batch, prefill and decode compete for the same GPU. Imagine 40 users happily streaming answers at 25 ms per token. Then someone pastes a 30,000-token document. Its prefill is one enormous chunk of compute. While it runs, every one of the 40 streaming users waits. Their smooth stream freezes for hundreds of milliseconds. This is called **prefill interference**. Sneakily, it barely moves a request's **mean** TPOT (one 500 ms stall spread over 500 tokens adds only about 1 ms per token), but it shows up loudly in the **maximum gap between tokens**. Even p99 ITL can miss it: one freeze among 499 gaps is only 0.2 percent of them. Record each stream's largest gap, then look at the distribution of those.
 
 ## The fixes
 
@@ -46,7 +46,7 @@ In a shared batch, prefill and decode compete for the same GPU. Imagine 40 users
 
 NovaChat's support bot has a 1,500-token system prompt, adds 800 tokens of retrieved documents, and the user types 60 tokens. Total prompt: 2,360 tokens. Using our napkin numbers, prefill's estimate is about 76 ms at 50 percent utilization; measured, it is 140 ms on a loaded GPU. Yet users see 1.1 s TTFT.
 
-Priya's breakdown: 850 ms queue wait, 140 ms prefill, 110 ms network and proxy. The fix is not a faster GPU kernel. The fix is scheduling (continuous batching and admission control) plus prefix caching of the 1,500-token system prompt, which removes 64 percent of the prefill work for every request.
+Priya's breakdown: 850 ms queue wait, 140 ms prefill, 110 ms network and proxy. The fix is not a faster GPU kernel. The fix is scheduling (continuous batching and admission control) plus prefix caching of the 1,500-token system prompt, which lets every cache hit skip about 64 percent of its prompt tokens.
 
 ## A toy decode loop with a KV cache
 
@@ -85,4 +85,4 @@ Without the cache, step t would recompute keys and values for all t previous tok
 - Ignoring prefill interference. If inter-token gaps spike when long prompts arrive, you need chunked prefill or separation.
 
 > **Try it**
-> On a local server, start 10 concurrent streams that each generate 500 tokens. While they run, send one 16,000-token prompt. Record `max_gap_ms` (from the Chapter 2 script) for the 10 streams before, during, and after. Then enable chunked prefill (check your engine's documentation for the flag) and repeat. You have just reproduced a real production incident in a safe place.
+> On a local server with room for a 16,000-token prompt plus its output, start 10 concurrent streams that each generate 500 tokens and record `max_gap_ms` (from the Chapter 2 script) for each. Run it again, but send one 16,000-token prompt while they stream. Then compare with chunked prefill off and on (many engines now enable it by default, so check your engine's documentation for the switch). You have just reproduced a real production incident in a safe place.

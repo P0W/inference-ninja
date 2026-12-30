@@ -29,7 +29,7 @@ Reading about inference is like reading about swimming. These labs get you wet. 
 1. Read your model's config: layers, KV heads, head dimension.
 2. Compute KV bytes per token and predict how many concurrent sequences of 4K tokens fit in the memory your engine reports for the cache.
 3. Most engines log the number of KV blocks or cache size at startup. Compare with your prediction.
-4. Send increasing numbers of concurrent 4K-token requests until you see queueing or preemption in metrics.
+4. Send increasing numbers of concurrent 4K-token requests, all with **different** prompts, until the KV-usage metric nears 100 percent or preemptions appear. Raise the engine's limit on running sequences first: a queue can also mean the scheduler hit its cap, and a queue is not a memory meter.
 
 **Expected:** within about 10 to 20 percent of prediction. If not, find what you forgot: block granularity, reserved memory, CUDA graphs, or a different KV precision.
 
@@ -37,10 +37,10 @@ Reading about inference is like reading about swimming. These labs get you wet. 
 
 **Goal:** determine real per-replica capacity.
 
-1. Use the Chapter 9 sweep harness with a realistic prompt set (your own; the book doesn't ship one). Warm up on different prompts than the ones you measure, and decide up front whether the prefix cache is part of workload W: a second sweep over the same prompts is a warm-cache sweep, so label it as one.
+1. Use the Chapter 9 sweep harness with a realistic prompt set (your own; the book doesn't ship one). Warm up on different prompts than the ones you measure, and decide up front whether the prefix cache is part of workload W: the harness stamps every prompt to keep the cache cold, so to measure a warm one, remove the stamp, run the whole sweep twice, and keep only the second result, labeled warm (the first run is still filling the cache). Confirm it with the cache-hit metric, because a small cache forgets.
 2. Sweep concurrency 1, 2, 4, 8, 16, 32, 64, 128.
 3. Plot throughput and p99 TTFT on the same chart.
-4. Choose a TTFT objective (for example, 1 second) and mark the highest concurrency that meets it.
+4. Choose a TTFT objective (for example, 1 second) and mark the highest concurrency where at least 99 percent of **all** requests, failures included, meet it.
 
 **Deliverable:** one sentence. "This replica sustains N concurrent requests and X tokens per second while meeting a p99 TTFT of 1 s on workload W." That sentence is worth more than a hundred screenshots.
 

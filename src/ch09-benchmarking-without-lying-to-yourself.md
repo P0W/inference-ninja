@@ -61,28 +61,36 @@ def pct(xs, q):
 
 async def one(prompt, max_tokens, timeout=60):
     t0 = time.perf_counter()
-    first, tokens = None, None
+    first = tokens = finish = None
     try:
-        stream = await client.chat.completions.create(
-            model=MODEL, messages=[{"role": "user", "content": prompt}],
-            max_tokens=max_tokens, stream=True, timeout=timeout,
-            stream_options={"include_usage": True})
-        async for chunk in stream:
-            if chunk.usage is not None:
-                tokens = chunk.usage.completion_tokens
-            if chunk.choices and chunk.choices[0].delta.content and first is None:
-                first = time.perf_counter()
+        async with asyncio.timeout(timeout):  # total deadline (Python 3.11+); the SDK's timeout only limits silence
+            stream = await client.chat.completions.create(
+                model=MODEL, messages=[{"role": "user", "content": prompt}],
+                max_tokens=max_tokens, stream=True,
+                stream_options={"include_usage": True})
+            async for chunk in stream:
+                if chunk.usage is not None:
+                    tokens = chunk.usage.completion_tokens
+                if chunk.choices:
+                    finish = chunk.choices[0].finish_reason or finish
+                    if chunk.choices[0].delta.content and first is None:
+                        first = time.perf_counter()
     except Exception as e:                    # timeouts, 429s, disconnects: count them, don't crash
         return {"ok": False, "error": type(e).__name__}
     end = time.perf_counter()
     if first is None:
         return {"ok": False, "error": "empty"}
-    return {"ok": True, "ttft": first - t0, "e2e": end - t0, "tokens": tokens or 0}
+    if finish not in ("stop", "length"):      # the stream ended, but the answer didn't
+        return {"ok": False, "error": f"finish={finish}"}
+    return {"ok": True, "ttft": first - t0, "e2e": end - t0, "tokens": tokens}
 
 async def sweep(prompts, levels=(1, 4, 16, 64), max_tokens=256, slo_ttft=1.0):
+    run = f"{time.time_ns():x}"                  # new stamp per run, so reruns start cold too
+    for i in range(20):                         # warm-up, discarded
+        await one(f"[{run}-warm-{i}] " + prompts[i % len(prompts)], max_tokens)
     for c in levels:
         n = max(len(prompts), 8 * c)            # enough requests that most of the run is AT concurrency c
-        batch = [prompts[i % len(prompts)] for i in range(n)]
+        batch = [f"[{run}-{c}-{i}] " + prompts[i % len(prompts)] for i in range(n)]   # no two requests alike
         sem = asyncio.Semaphore(c)
         async def guarded(p):
             async with sem:
@@ -93,29 +101,32 @@ async def sweep(prompts, levels=(1, 4, 16, 64), max_tokens=256, slo_ttft=1.0):
         ok = [r for r in rs if r["ok"]]
         ttft = [r["ttft"] for r in ok]
         on_time = sum(1 for r in ok if r["ttft"] <= slo_ttft)
-        p50, p99 = pct(ttft, 0.5), pct(ttft, 0.99)
+        p50, p99 = pct(ttft, 0.5), pct(ttft, 0.99)      # successful requests only
+        toks = [r["tokens"] for r in ok]
+        tps = sum(toks) / wall if None not in toks else float("nan")   # no usage data means unknown, not zero
+        met = on_time >= 0.99 * len(rs)                 # failures stay in the denominator
         print(f"c={c:3d} | ok {len(ok)}/{len(rs)}"
               f" | TTFT p50 {p50 * 1e3 if p50 else float('nan'):6.0f} ms"
               f"  p99 {p99 * 1e3 if p99 else float('nan'):6.0f} ms"
-              f" | {sum(r['tokens'] for r in ok) / wall:7.0f} tok/s"
-              f" | on-time {on_time / len(rs):.0%} | goodput {on_time / wall:5.2f} req/s")
+              f" | {tps:7.0f} tok/s"
+              f" | on-time {on_time}/{len(rs)} {'PASS' if met else 'FAIL'} | goodput {on_time / wall:5.2f} req/s")
 
 random.seed(0)
 topics = ["GPU memory", "refund policy", "KV cache", "batching", "quantization", "a haiku about latency"]
 prompts = [f"Request {i}: explain {random.choice(topics)} in {random.choice([2, 5, 10])} sentences. "
            + "Background: " + "lorem ipsum " * random.choice([10, 100, 400])
-           for i in range(200)]   # varied lengths; a unique first line so prefix caching can't flatter you
+           for i in range(200)]   # varied lengths; sweep() stamps each one so prefix caching can't flatter you
 asyncio.run(sweep(prompts))
 ```
 
-Replace the synthetic prompts with a sample of your real traffic as soon as you can. Also note that running the levels back to back warms caches; if you want a cold curve, restart the server or disable prefix caching between levels, and label which one you measured.
+Replace the synthetic prompts with a sample of your real traffic as soon as you can. The stamp at the front of each prompt keeps the prefix cache cold, even when prompts repeat. If your real traffic shares prefixes, that is too pessimistic: put the stamp after the shared part, and label which curve you measured.
 
 > **Reality check**
 > Serving engines usually ship their own benchmark tools (for example, vLLM includes a serving benchmark that supports datasets, request rates, and percentile reporting). Use them; they handle many subtleties. Still write a small harness of your own once, because it teaches you exactly what is being measured.
 
 ## Reading a sweep
 
-A typical result has this shape: as concurrency rises, throughput climbs and then flattens, while p99 TTFT stays low and then shoots up. The right operating point is the **highest load at which you still meet the objective**: if the SLO is "p99 TTFT under 1 second," at least 99 percent of requests must be on time. Pick that point, then leave headroom for bursts. Careful: this is usually **below** the load where raw goodput peaks, because goodput can keep rising for a while even as more and more users miss the target. Write the number down. That is the capacity of one replica, and it is the number autoscaling should target.
+A typical result has this shape: as concurrency rises, throughput climbs and then flattens, while p99 TTFT stays low and then shoots up. The right operating point is the **highest load at which you still meet the objective**: if the SLO is "p99 TTFT under 1 second," at least 99 percent of requests must be on time. That means 99 percent of **all** requests, failures included: a server that rejects most of its traffic can have a gorgeous p99 on the survivors. Pick that point, then leave headroom for bursts. Careful: this is usually **below** the load where raw goodput peaks, because goodput can keep rising for a while even as more and more users miss the target. Write the number down. That is the capacity of one replica, and it is the number autoscaling should target.
 
 ![Figure 9.3  Throughput keeps climbing past the knee; goodput tells the truth.](fig/f09_goodput.png)
 
@@ -141,5 +152,5 @@ If someone cannot reproduce your benchmark from this card, it is an anecdote wit
 - Reporting tokens per second without saying whether that is per stream or aggregate.
 
 > **Try it**
-> Run the sweep at concurrency 1, 4, 16, 64, and 128. Plot p99 TTFT against throughput. Mark your latency objective as a horizontal line. Where does the curve cross it? That point, not the right edge of the chart, is your capacity.
+> Run the sweep at concurrency 1, 4, 16, 64, and 128. Plot p99 TTFT against throughput. Mark your latency objective as a horizontal line. Where does the curve cross it? Now check the PASS column: your capacity is the highest tested load where 99 percent of **all** requests finish successfully and get their first token on time. The rejects don't get to disappear from the chart.
 

@@ -27,7 +27,7 @@
 - **TPOT**: time per output token, the average gap between tokens after the first one.
 - **TTFT**: time to first token.
 - **SLO**: service-level objective, the target you promised (for example, p99 TTFT under 1 second).
-- **ITL**: inter-token latency, the gap between consecutive streamed tokens; its p99 and maximum reveal stalls that means hide.
+- **ITL**: inter-token latency, the gap between consecutive streamed tokens; its maximum catches the single freeze that means, and even p99, can hide.
 - **BPE (byte-pair encoding)**: a tokenizer algorithm that repeatedly merges the most frequent adjacent pieces into new tokens.
 - **Chat template**: the model-specific recipe that turns a list of messages into one token sequence with role markers and special tokens.
 - **Constrained decoding**: masking invalid tokens at each step so output must follow a schema or grammar.

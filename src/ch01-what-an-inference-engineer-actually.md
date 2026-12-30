@@ -37,7 +37,7 @@ Almost every inference problem is one of four bottlenecks wearing a disguise:
 
 | Bottleneck | What it looks like | Typical fix |
 |---|---|---|
-| Compute | Long prompts are slow; GPU arithmetic units are busy | Better kernels, lower precision, more GPUs, chunking |
+| Compute | Long prompts are slow; GPU arithmetic units are busy | Better kernels, lower precision, more GPUs |
 | Memory bandwidth | Token generation is slow even when the GPU looks "idle" | Batching, quantization, smaller KV cache, faster memory |
 | Memory capacity | Out-of-memory errors; can only serve a few users at once | Paged KV cache, quantization, shorter context, more GPUs |
 | Scheduling and queueing | Latency explodes under load while hardware is underused | Continuous batching, admission control, routing, autoscaling |

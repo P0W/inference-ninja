@@ -73,7 +73,7 @@ Helps less, or hurts:
 
 ## How to evaluate it
 
-Measure acceptance rate on **your** traffic, per task type. Measure TPOT and throughput at your real concurrency, not at batch 1. Confirm output equivalence on a sample (for greedy decoding, outputs should be identical). Then decide per traffic class; many teams enable speculation for latency-sensitive routes and disable it for bulk batch jobs.
+Measure acceptance rate on **your** traffic, per task type. Measure TPOT and throughput at your real concurrency, not at batch 1. Confirm output equivalence on a sample (for greedy decoding, outputs should match except for the occasional near-tie flipped by floating-point rounding; frequent mismatches are a bug, not a personality). Then decide per traffic class; many teams enable speculation for latency-sensitive routes and disable it for bulk batch jobs.
 
 ## Common mistakes
 

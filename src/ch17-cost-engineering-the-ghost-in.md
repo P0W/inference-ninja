@@ -66,7 +66,7 @@ Suppose the small model costs one fifth as much per request as the large model, 
 
 Cost relative to "everything on the large model" = 1.0 × 0.2 (everyone tries small) + 0.3 × 1.0 (escalations) = **0.5**
 
-Half the cost, provided that the verifier is reliable and the added latency for escalated requests is acceptable. If the small model only succeeds 30 percent of the time, cost becomes 0.2 + 0.7 = 0.9, and latency is worse for most users. Cascades reward accurate routing and punish optimism.
+Half the cost, provided that the verifier is reliable, nearly free, and the added latency for escalated requests is acceptable. (A grader model runs on **every** request, so add its cost to the bill: at a tenth of the large model's price, 0.5 becomes 0.6.) If the small model only succeeds 30 percent of the time, cost becomes 0.2 + 0.7 = 0.9, and latency is worse for most users. Cascades reward accurate routing and punish optimism.
 
 ![Figure 17.2  The cascade bet, with arithmetic.](fig/f17_cascade.png)
 

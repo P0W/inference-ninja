@@ -100,5 +100,5 @@ Quality checks must be task-shaped. A general benchmark score is a smoke alarm, 
 - Forgetting that a quantization format must be supported by your engine and hardware to actually run fast. Unsupported formats may be dequantized on the fly, saving memory but not time.
 
 > **Try it**
-> Change the quantization code to use groups of 128 columns per scale instead of whole rows, and measure the error. Then try 4-bit (clip to −7..7). How much does grouping rescue 4-bit? This is the intuition behind every modern weight-only scheme.
+> Change the quantization code to use groups of 128 columns per scale instead of whole rows, and measure the error. Then try 4-bit: change **both** the divisor (127 → 7) and the clip (−7..7). Change only the clip and you will measure your own bug. How much does grouping rescue 4-bit? This is the intuition behind every modern weight-only scheme.
 

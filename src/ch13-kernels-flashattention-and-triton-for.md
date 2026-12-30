@@ -82,11 +82,11 @@ def add_kernel(x_ptr, y_ptr, out_ptr, n, BLOCK: tl.constexpr):
     y = tl.load(y_ptr + offs, mask=mask)
     tl.store(out_ptr + offs, x + y, mask=mask)
 
-def add(x, y):
+def add(x, y, block=1024):
     out = torch.empty_like(x)
     n = out.numel()
-    grid = (triton.cdiv(n, 1024),)
-    add_kernel[grid](x, y, out, n, BLOCK=1024)
+    grid = (triton.cdiv(n, block),)              # the grid and BLOCK must agree
+    add_kernel[grid](x, y, out, n, BLOCK=block)
     return out
 
 x = torch.randn(1_000_000, device="cuda")
@@ -94,7 +94,7 @@ y = torch.randn(1_000_000, device="cuda")
 print(torch.allclose(add(x, y), x + y))
 ```
 
-Vector add is memory-bound (one FLOP per 12 bytes moved), so its speed is a pure test of memory bandwidth: measure it and compare to your GPU's peak. The next steps in the official Triton tutorials (fused softmax, matrix multiplication, fused attention) are an excellent curriculum.
+Vector add is memory-bound (one FLOP per 12 bytes moved), so on arrays too big for the GPU's caches its speed is a pure test of memory bandwidth: measure it and compare to your GPU's peak. The next steps in the official Triton tutorials (fused softmax, matrix multiplication, fused attention) are an excellent curriculum.
 
 ## CUDA, CUTLASS, and friends
 
@@ -116,5 +116,5 @@ When Triton is not enough, engineers write CUDA C++ directly, or use template li
 > A team spent a week hand-optimizing a custom kernel that took 4 percent of step time. The profile, once anyone looked at it carefully, showed 30 percent of step time in gaps between tiny kernel launches. Enabling CUDA graphs fixed that in an afternoon. Profile first; heroics second.
 
 > **Try it**
-> Time the Triton add kernel for 100 million elements and compute achieved bandwidth as (3 × 4 bytes × n) ÷ time. Time it properly: use `triton.testing.do_bench(lambda: add(x, y))`, or call `torch.cuda.synchronize()` before and after your timer, because GPU launches are asynchronous (Chapter 18 explains the trap). Otherwise you will measure a bandwidth that beats physics. How close to your GPU's peak bandwidth do you get? Now try BLOCK sizes of 128, 512, 1024, and 4096. Which wins, and why might it differ on another GPU?
+> Time the Triton add kernel for 100 million elements and compute achieved bandwidth as (3 × 4 bytes × n) ÷ time. Time it properly: use `triton.testing.do_bench(lambda: add(x, y))`, which returns milliseconds, or call `torch.cuda.synchronize()` before and after your timer, because GPU launches are asynchronous (Chapter 18 explains the trap). Otherwise you will measure a bandwidth that beats physics. How close to your GPU's peak bandwidth do you get? Now try `block` sizes of 128, 512, 1024, and 4096. Which wins, and why might it differ on another GPU?
 
