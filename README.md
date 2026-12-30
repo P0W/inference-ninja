@@ -42,6 +42,8 @@ pip install markdown-it-py pymupdf
 python tools/build_pdf.py
 ```
 
+The Contents page numbers and the index are generated too. To add or remove index terms, edit `tools/index_terms.txt`.
+
 ## Contributing
 
 Errata, sharper jokes, missing edge cases, better numbers - all welcome.

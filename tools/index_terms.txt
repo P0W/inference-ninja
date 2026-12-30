@@ -1,0 +1,120 @@
+# Back-of-book index. One entry per line: "Entry", "Entry | regex", or "Entry -> See this".
+# The default regex matches the entry (or its plural) as whole words, ignoring case.
+# build_pdf.py finds the pages, so nothing here needs updating when the layout changes.
+Acceptance rate | \bacceptance\b(?! criteria)
+Admission control
+Agents | (?<!support )\bagents?\b
+All-reduce
+API gateway | \bgateway\b
+Arithmetic intensity
+Attention | \battention\b
+Autoscaling | \bautoscal\w+
+AWQ
+Bandwidth, memory | \b(memory|HBM) bandwidth\b|\bmemory-bound\b
+Batching, continuous | \bcontinuous(ly)? batch\w*
+Batching, static | \bstatic batch\w*
+Benchmarking | \bbenchmark\w*
+Block table | \bblock tables?\b
+BPE (byte-pair encoding) | \bBPE\b|\bbyte-pair encoding\b
+Canary rollout | \bcanar\w+
+Cancellation | \bcancel\w*
+Capacity planning | \bcapacity planning\b|\bper-replica capacity\b|\bcapacity of one replica\b
+Cascades, model | (?<!friday )(?<!turns a )\bcascades?\b
+Chat templates | \bchat templates?\b
+Chunked prefill | \bchunked prefill\b
+Closed-loop load | \bclosed[- ]loop\b
+Compiled model caches | \bcompiled model caches?\b|\bcompiled caches?\b
+Constrained decoding | \bconstrain(ed)? (decoding|output)\b
+Context window
+Continuous batching -> Batching, continuous
+Cost per million tokens | \bcost per (1M|million)\b|\bper 1M (output )?tokens\b
+CUDA graphs | \bCUDA graphs?\b
+CUTLASS
+Data parallelism (DP) | \bdata parallelism\b
+Deadlines | \bdeadlines?\b
+Decode | \bdecode\b
+Disaggregation | \bdisaggregat\w+
+Embeddings | \bembeddings?\b
+Execution providers | \bexecution providers?\b
+Expert parallelism (EP) | \bexpert parallelism\b
+FlashAttention
+FLOPs | \bFLOPs\b
+Fragmentation
+GGUF
+Goodput
+GPTQ
+GQA (grouped-query attention) | \bGQA\b|\bgrouped-query attention\b
+Grounding
+Hallucinations | \bhallucinat\w+
+HBM (high-bandwidth memory) | \bHBM\b
+Health checks | \bhealth checks?\b|\breadiness\b|\bliveness\b
+Hugging Face Transformers | \bHugging Face\b
+inference_mode() | \binference_mode\b
+ITL (inter-token latency) | \bITL\b|\binter-token latency\b
+Kernels | \bkernels?\b
+Knee, latency-throughput | \bknee\b
+KV cache | \bKV cache\b
+KV cache offloading | \boffload\w*
+Latency budget
+LiteRT -> TensorFlow Lite / LiteRT
+Little's Law | \bLittle['\u2019]s Law\b
+llama.cpp | \bllama\.cpp\b
+Load shedding | \bload shedding\b|\bshed load\b
+Logits | \blogits?\b
+Logprobs | \blogprobs?\b
+LoRA | \bLoRA\b
+Memory hierarchy | \bmemory hierarchy\b|\bregisters\b
+MFU | \bMFU\b
+MLA (multi-head latent attention) | \bMLA\b|\bmulti-head latent attention\b
+MoE (mixture of experts) | \bMoE\b|\bmixture of experts\b
+MQA (multi-query attention) | \bMQA\b|\bmulti-query attention\b
+Multimodal inference | \bmultimodal\b|\bimage encoder\b
+NPU | \bNPUs?\b
+NVLink
+Observability | \bobservability\b|\btelemetry\b
+ONNX and ONNX Runtime | \bONNX\b
+Open-loop load | \bopen[- ]loop\b
+PagedAttention
+Percentiles | \bpercentiles?\b
+Pipeline parallelism (PP) | \bpipeline parallel\w*
+Preemption | \bpreempt\w*
+Prefill | \bprefill\b
+Prefill interference | \bprefill interference\b
+Prefix caching | \bprefix cach\w+
+Profiling | \bprofil(ing|er|ers)\b
+PyTorch
+Quantization | \bquantiz\w+
+Queueing | \bqueue?ing\b
+RAG (retrieval-augmented generation) | \bRAG\b|\bretrieval-augmented\b
+Reasoning models | \breasoning models?\b
+Replicas -> Data parallelism (DP)
+Retry budgets and storms | \bretry (budgets?|storms?)\b
+Ridge point
+Roofline model | \broofline\b
+RoPE | \bRoPE\b
+Routing | \brout(ing|er|ers)\b
+safetensors
+Schedulers | \bschedulers?\b
+Server-sent events | \bserver-sent events?\b
+SGLang
+Shadow traffic
+SLO (service-level objective) | \bSLOs?\b|\bservice-level objective\b
+Softmax | \bsoftmax\b
+Special tokens
+Speculative decoding | \bspeculati(ve decoding|on)\b
+Structured output | \bstructured outputs?\b
+Temperature | \btemperatures?\b
+Tensor parallelism (TP) | \btensor parallelism\b
+TensorFlow and Keras | \bTensorFlow\b(?! Lite)|\bKeras\b
+TensorFlow Lite / LiteRT | \bTFLite\b|\bLiteRT\b|\bTensorFlow Lite\b
+TensorRT-LLM
+Tokenizers | \btokeniz\w+
+Top-k and top-p sampling | \btop-[kp]\b
+torch.compile | \btorch\.compile\b
+TPOT (time per output token) | \bTPOT\b|\btime per output token\b
+Triton
+Truncation | \btruncat\w+
+TTFT (time to first token) | \bTTFT\b|\btime to first token\b
+vLLM
+Warm-up | \bwarm(ing)?[- ]?up\b
+Weight memory | \bweight memory\b|\bmemory by precision\b
